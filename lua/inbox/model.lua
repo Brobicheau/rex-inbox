@@ -170,6 +170,10 @@ function M.is_inbox_label(label)
 	return type(label) == "string" and label:sub(1, #LABEL_PREFIX) == LABEL_PREFIX
 end
 
+function M.answers_in_source(status)
+	return status == "permission" or status == "question" or status == "auth"
+end
+
 function M.resolves(status, new_status, float_closed)
 	if float_closed then
 		return status == "done" or status == "error"

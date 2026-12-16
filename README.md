@@ -25,8 +25,9 @@ Entries are sorted permission, question, auth, error, done, and then oldest firs
 
 An entry exists while its agent is `blocked`, `error`, or `done`, as reported through the [Program Status protocol](https://www.superlogical.com/rex/docs/build/program-status) (OSC 7501). The entry and its float go away when the agent leaves that state: you answered it, or it started working again. A `done` or `error` entry also goes away when you close its float. Dismissing an entry stays dismissed until the agent reports a new status.
 
-- **opencode agents** get an inbox tab running `opencode -s <session>`. The picker floats a second `opencode -s <session>` over your tab, attached to the same session.
-- **Other agents** get an inbox tab that shows their message. The picker switches to the agent's own session and focuses its pane.
+- **Blocked agents** (permission, question, auth) are answered in their own pane, because only that pane holds the live dialog. A second opencode attached to the same session shows an ordinary prompt instead. The picker switches to the agent's session and focuses its pane.
+- **Finished agents** (`done`, `error`) that run opencode get a float over your current tab: a second `opencode -s <session>` attached to the same session, for reading the result. Closing it clears the entry.
+- **Other agents** get an inbox tab that shows their message, and the picker always jumps to their pane.
 - **Ticket numbers** (`ABC-123`) are read from the agent folder's git branch, then from the agent's reported title, and go first in the entry's title.
 
 ## Configure

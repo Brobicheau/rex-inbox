@@ -174,6 +174,12 @@ eq(model.resolves("done", "done", true), true, "done entry resolves when its flo
 eq(model.resolves("error", "error", true), true, "error entry resolves when its float closes")
 eq(model.resolves("permission", "permission", true), false, "blocked entry survives its float closing")
 
+eq(model.answers_in_source("permission"), true, "permission is answered in the source pane")
+eq(model.answers_in_source("question"), true, "question is answered in the source pane")
+eq(model.answers_in_source("auth"), true, "auth is answered in the source pane")
+eq(model.answers_in_source("done"), false, "done is reviewed in a float")
+eq(model.answers_in_source("error"), false, "error is reviewed in a float")
+
 local defaults = settings_mod.load()
 eq(defaults.session_label, "inbox", "default session label")
 eq(defaults.key, "alt+i", "default key")

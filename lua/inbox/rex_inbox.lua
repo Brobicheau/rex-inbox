@@ -305,13 +305,16 @@ function M.open_float(ctx, entry, bounds)
 	})
 end
 
+local function jump_to_source(ctx, entry)
+	must("session.focus_block", { session_id = entry.source_session, block_id = entry.source_block })
+	if entry.source_session ~= ctx.session_id then
+		rex.client.queue("session.select", { session_id = entry.source_session })
+	end
+end
+
 function M.show_entry(ctx, entry, bounds)
-	if entry.oc_session == nil then
-		must("session.focus_block", { session_id = entry.source_session, block_id = entry.source_block })
-		if entry.source_session ~= ctx.session_id then
-			rex.client.queue("session.select", { session_id = entry.source_session })
-		end
-		return
+	if entry.oc_session == nil or model.answers_in_source(entry.status) then
+		return jump_to_source(ctx, entry)
 	end
 	for _, float in pairs(M.find_floats()) do
 		if float.key == entry.key then
