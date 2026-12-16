@@ -1,0 +1,39 @@
+min_version = "2024.1.0"
+
+[tools]
+stylua = "latest"
+lua-language-server = "latest"
+
+[tasks.test]
+description = "Run the unit tests against a running Rex server"
+alias = "t"
+run = "rex do lua/inbox/spec.lua"
+
+[tasks.fmt]
+description = "Format the Lua source"
+run = "stylua lua"
+
+[tasks.fmt-check]
+description = "Fail if the Lua source isn't formatted"
+run = "stylua --check lua"
+
+[tasks.lint]
+description = "Type-check the Lua source with lua-language-server"
+run = "lua-language-server --check . --configpath .luarc.json --checklevel Warning"
+
+[tasks.install]
+description = "Link the plugin into the Rex config and bind the picker"
+alias = "i"
+run = "scripts/install.sh"
+
+[tasks.uninstall]
+description = "Remove the plugin from the Rex config"
+run = "scripts/install.sh --uninstall"
+
+[tasks.status]
+description = "Show how the plugin is installed"
+run = "scripts/install.sh --status"
+
+[tasks.ci]
+description = "Format check, lint and tests"
+depends = ["fmt-check", "lint", "test"]
