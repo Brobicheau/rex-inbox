@@ -2,9 +2,17 @@
 url="$1"
 [ -n "$url" ] || exit 2
 export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
-anchor="${REX_BLOCK:-}"
-if [ -z "$anchor" ]; then
+REX="${REX_BIN:-$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex}"
+label="${INBOX_SESSION:-inbox}"
+title="${INBOX_ASK_TITLE:-Question}"
+record="${INBOX_ASK_RECORD:-/dev/null}"
+if [ -z "${REX_BLOCK:-}" ]; then
 	exec open "$url"
 fi
-REX="${REX_BIN:-$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex}"
-exec "$REX" split -b "$anchor" --split=right --ratio 55 --label "inbox:ask:${INBOX_ASK_ID:-manual}" --json -- terminal-browser open "$url"
+if "$REX" ls --json | grep -q "\"label\": *\"$label\""; then
+	created="$("$REX" window new "$title" -s "$label" --focus=false --shell=none --json -- /usr/bin/env "PATH=$PATH" terminal-browser open "$url")"
+	printf '%s\n' "$created" | grep -o '"window_id": *"[^"]*"' | head -1 | sed 's/.*"\(window:[^"]*\)"/\1 '"$label"'/' >"$record"
+else
+	created="$("$REX" new "$label" --window "$title" --shell=none --json -- /usr/bin/env "PATH=$PATH" terminal-browser open "$url")"
+	printf '%s\n' "$created" | grep -o '"window_id": *"[^"]*"' | head -1 | sed 's/.*"\(window:[^"]*\)"/\1 '"$label"'/' >"$record"
+fi

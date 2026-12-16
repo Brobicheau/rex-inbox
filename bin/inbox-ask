@@ -3,15 +3,20 @@ file="$1"
 title="${2:-Question}"
 [ -f "$file" ] || { echo "usage: inbox-ask <question.md> [title]" >&2; exit 2; }
 here="$(cd "$(dirname "$0")" && pwd)"
-export INBOX_ASK_ID="$$"
-export PLANNOTATOR_BROWSER="$here/inbox-browser"
 REX="${REX_BIN:-$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex}"
-close_pane() {
-	"$REX" block close "inbox:ask:$INBOX_ASK_ID" >/dev/null 2>&1
+export INBOX_ASK_TITLE="$title"
+export INBOX_ASK_RECORD="${TMPDIR:-/tmp}/inbox-ask-$$.window"
+export PLANNOTATOR_BROWSER="$here/inbox-browser"
+rm -f "$INBOX_ASK_RECORD"
+close_tab() {
+	[ -s "$INBOX_ASK_RECORD" ] || return 0
+	read -r window session <"$INBOX_ASK_RECORD"
+	"$REX" window close "$window" -s "$session" >/dev/null 2>&1
+	rm -f "$INBOX_ASK_RECORD"
 }
 cleanup() {
 	[ -n "$child" ] && kill "$child" 2>/dev/null
-	close_pane
+	close_tab
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM HUP

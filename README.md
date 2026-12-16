@@ -38,7 +38,9 @@ Opencode's built-in question dialog only works in the pane where the agent runs.
 bin/inbox-ask question.md "DEMO-42 Which database?"
 ```
 
-It opens the question in Plannotator inside a `terminal-browser` split beside the calling pane, prints the decision as JSON (`{"decision":"annotated","feedback":"..."}`), and closes the split when you answer. It runs `plannotator annotate --gate --json` with `PLANNOTATOR_BROWSER` set to `bin/inbox-browser`, a launcher that opens the URL in `terminal-browser` through Rex. Outside Rex it falls back to your normal browser. Plannotator picks its own browser unless that variable is set, which is why it opened your regular browser the first time.
+It opens the question in Plannotator inside `terminal-browser`, as its own background tab in the `inbox` session (created if it doesn't exist), and prints the decision as JSON (`{"decision":"annotated","feedback":"..."}`). The tab closes when you answer, and also if the command is interrupted. Focus stays where it was, so switch to the `inbox` session to answer.
+
+It runs `plannotator annotate --gate --json` with `PLANNOTATOR_BROWSER` set to `bin/inbox-browser`, a launcher that opens the URL in `terminal-browser` through Rex. Outside Rex it falls back to your normal browser. Plannotator picks its own browser unless that variable is set.
 
 ## Configure
 
