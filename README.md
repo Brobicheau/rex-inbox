@@ -57,7 +57,12 @@ It runs `plannotator annotate --gate --json` with `PLANNOTATOR_BROWSER` set to `
 
 ## Telling agents to use it
 
-`skills/inbox-questions/SKILL.md` is an agent skill that tells agents running inside Rex to ask questions with `inbox-ask` instead of the built-in question tool. `mise run install` links it into `~/.agents/skills` and links `bin/inbox-ask` into `~/.local/bin`, so agents can find both. It only applies when `REX_BLOCK` is set and `inbox-ask` exists, and agents fall back to the built-in tool otherwise. A skill is an instruction, so a model can still choose the built-in tool.
+`skills/inbox-questions/SKILL.md` is an agent skill that tells agents running inside Rex to ask questions with `inbox-ask` instead of the built-in question tool. `mise run install` links it into `~/.agents/skills` and links `bin/inbox-ask` into `~/.local/bin`, so agents can find both. It only applies when `REX_BLOCK` is set and `inbox-ask` exists, and agents fall back to the built-in tool otherwise. A skill is only a short description the model has to decide to load, so it is not enough on its own. Two more things made agents follow it:
+
+- A short rule in `~/.config/opencode/AGENTS.md` ("Asking the user questions inside Rex") that says to use `inbox-ask` whenever `REX_BLOCK` is set and the command exists, and never the built-in question tool or `plannotator_inbox`.
+- `inboxTool.opencode` set to `false` in `~/.plannotator/config.json`. Plannotator's own tool is enabled for opencode by default, and its description pulls agents toward it. Without the tool, the Plannotator Inbox is not available to agents.
+
+The installer does not edit either file, because they are shared. Add them yourself.
 
 ## Configure
 
