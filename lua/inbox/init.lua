@@ -15,15 +15,19 @@ local function load_entries(settings)
 	if inbox == nil then
 		return {}, nil
 	end
-	local live = rex_inbox.entries(inbox)
-	return model.sort(live), inbox
+	return model.sort(rex_inbox.pending(inbox)), inbox
 end
 
 local function items_for(entries, lookup)
 	local items = {}
 	for _, entry in ipairs(entries) do
 		lookup[entry.key] = entry
-		local repo = basename(rex_inbox.block_cwd(entry.source_session, entry.source_block))
+		local repo
+		if entry.kind == "ask" then
+			repo = "Plannotator"
+		else
+			repo = basename(rex_inbox.block_cwd(entry.source_session, entry.source_block))
+		end
 		items[#items + 1] = {
 			id = entry.key,
 			title = entry.title,
@@ -56,14 +60,22 @@ local function pick_runner(settings)
 			error("inbox: " .. tostring(why) .. (detail and (": " .. detail) or ""), 0)
 		end
 		local entry = lookup[id]
-		entry.cwd = rex_inbox.block_cwd(entry.source_session, entry.source_block)
+		if entry.kind ~= "ask" then
+			entry.cwd = rex_inbox.block_cwd(entry.source_session, entry.source_block)
+		end
 		rex_inbox.show_entry(ctx, entry, settings.bounds)
 	end
 end
 
 local function dismiss_runner(settings)
 	return function()
-		local entries, inbox = load_entries(settings)
+		local all, inbox = load_entries(settings)
+		local entries = {}
+		for _, entry in ipairs(all) do
+			if entry.kind ~= "ask" then
+				entries[#entries + 1] = entry
+			end
+		end
 		if #entries == 0 then
 			return
 		end

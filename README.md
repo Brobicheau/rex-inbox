@@ -17,7 +17,7 @@ Set `REX_CONFIG_DIR` to install somewhere other than `~/.config/rex`.
 
 | Action | How |
 |---|---|
-| Open the picker | `alt+i`, or "Open Inbox" in the command palette |
+| Open the picker | `alt+i`, or "Open Inbox" in the command palette. It lists waiting agents and open question tabs; choosing a question tab switches to it |
 | Dismiss entries without answering | "Inbox: Dismiss Entries" in the command palette |
 | Restart the watcher | "Inbox: Restart Watcher" in the command palette |
 

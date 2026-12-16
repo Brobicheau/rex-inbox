@@ -230,6 +230,16 @@ local wide =
 	model.format_list({ { status = "done", title = string.rep("\195\169", 300), repo = "r", since = 0 } }, 10, 60)
 eq(wide[3]:sub(1, 2), "+ ", "multibyte title formats")
 
+eq(
+	model.sort({
+		{ key = "ask:w", status = "question", position = 3, kind = "ask" },
+		{ key = "oc:s", status = "permission", position = 2, kind = "agent" },
+		{ key = "blk:b", status = "done", position = 1, kind = "agent" },
+	})[2].key,
+	"ask:w",
+	"a question tab sorts between permissions and finished agents"
+)
+
 local defaults = settings_mod.load()
 eq(defaults.session_label, "inbox", "default session label")
 eq(defaults.key, "alt+i", "default key")

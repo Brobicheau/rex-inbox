@@ -332,6 +332,30 @@ function M.entries(inbox_session)
 	return live, stale
 end
 
+function M.pending(inbox_session)
+	local entries = M.entries(inbox_session)
+	for _, entry in ipairs(entries) do
+		entry.kind = "agent"
+	end
+	for _, ask in ipairs(M.ask_tabs(inbox_session)) do
+		entries[#entries + 1] = {
+			kind = "ask",
+			key = "ask:" .. ask.window_id,
+			status = "question",
+			title = ask.title,
+			position = ask.position,
+			inbox_session = inbox_session,
+			inbox_window = ask.window_id,
+		}
+	end
+	return entries
+end
+
+function M.show_ask(ctx, entry)
+	must("session.focus_window", { session_id = entry.inbox_session, window_id = entry.inbox_window })
+	rex.client.queue("session.select", { session_id = entry.inbox_session, window_id = entry.inbox_window })
+end
+
 function M.find_floats()
 	local floats = {}
 	for _, s in ipairs(M.sessions()) do
@@ -401,6 +425,9 @@ local function jump_to_source(ctx, entry)
 end
 
 function M.show_entry(ctx, entry, bounds)
+	if entry.kind == "ask" then
+		return M.show_ask(ctx, entry)
+	end
 	if entry.oc_session == nil or model.answers_in_source(entry.status) then
 		return jump_to_source(ctx, entry)
 	end
