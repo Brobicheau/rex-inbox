@@ -1,0 +1,10 @@
+#!/bin/sh
+url="$1"
+[ -n "$url" ] || exit 2
+export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+anchor="${REX_BLOCK:-}"
+if [ -z "$anchor" ]; then
+	exec open "$url"
+fi
+REX="${REX_BIN:-$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex}"
+exec "$REX" split -b "$anchor" --split=right --ratio 55 --label "inbox:ask:${INBOX_ASK_ID:-manual}" --json -- terminal-browser open "$url"

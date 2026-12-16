@@ -1,0 +1,12 @@
+#!/bin/sh
+file="$1"
+title="${2:-Question}"
+[ -f "$file" ] || { echo "usage: inbox-ask <question.md> [title]" >&2; exit 2; }
+here="$(cd "$(dirname "$0")" && pwd)"
+export INBOX_ASK_ID="$$"
+export PLANNOTATOR_BROWSER="$here/inbox-browser"
+REX="${REX_BIN:-$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex}"
+plannotator annotate "$file" --gate --json --title "$title"
+status=$?
+"$REX" block close "inbox:ask:$INBOX_ASK_ID" >/dev/null 2>&1
+exit $status

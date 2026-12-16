@@ -30,6 +30,16 @@ An entry exists while its agent is `blocked`, `error`, or `done`, as reported th
 - **Other agents** get an inbox tab that shows their message, and the picker always jumps to their pane.
 - **Ticket numbers** (`ABC-123`) are read from the agent folder's git branch, then from the agent's reported title, and go first in the entry's title.
 
+## Asking questions
+
+Opencode's built-in question dialog only works in the pane where the agent runs. `bin/inbox-ask` is a standalone alternative that uses `plannotator annotate`, with no Plannotator Inbox involved:
+
+```sh
+bin/inbox-ask question.md "DEMO-42 Which database?"
+```
+
+It opens the question in Plannotator inside a `terminal-browser` split beside the calling pane, prints the decision as JSON (`{"decision":"annotated","feedback":"..."}`), and closes the split when you answer. It runs `plannotator annotate --gate --json` with `PLANNOTATOR_BROWSER` set to `bin/inbox-browser`, a launcher that opens the URL in `terminal-browser` through Rex. Outside Rex it falls back to your normal browser. Plannotator picks its own browser unless that variable is set, which is why it opened your regular browser the first time.
+
 ## Configure
 
 ```lua
