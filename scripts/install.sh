@@ -12,6 +12,12 @@ snippet="$begin
 require(\"inbox.init\").setup({})
 $end"
 reload=1
+bin_dir="${INBOX_BIN_DIR:-$HOME/.local/bin}"
+skills_dir="${INBOX_SKILLS_DIR:-$HOME/.agents/skills}"
+bin_src="$repo/bin/inbox-ask"
+skill_src="$repo/skills/inbox-questions"
+bin_link="$bin_dir/inbox-ask"
+skill_link="$skills_dir/inbox-questions"
 
 usage() {
 	cat <<USAGE
@@ -23,8 +29,13 @@ Links lua/inbox into the Rex config directory and loads it from init.lua.
   --status      report what is installed
   --no-reload   do not run 'rex config reload'
 
+Also links bin/inbox-ask into ~/.local/bin and skills/inbox-questions into
+~/.agents/skills, so agents can ask questions through the inbox.
+
 Environment:
-  REX_CONFIG_DIR   Rex config directory (default: \$XDG_CONFIG_HOME/rex or ~/.config/rex)
+  REX_CONFIG_DIR     Rex config directory (default: \$XDG_CONFIG_HOME/rex or ~/.config/rex)
+  INBOX_BIN_DIR      where inbox-ask is linked (default: ~/.local/bin)
+  INBOX_SKILLS_DIR   where the skill is linked (default: ~/.agents/skills)
 USAGE
 }
 
@@ -79,7 +90,55 @@ stop_watcher() {
 	rm -f "$pidfile"
 }
 
+path_state() {
+	local link="$1" source="$2"
+	if [ -L "$link" ]; then
+		if [ "$(readlink "$link")" = "$source" ]; then
+			echo "linked"
+		else
+			echo "other-link"
+		fi
+	elif [ -e "$link" ]; then
+		echo "occupied"
+	else
+		echo "missing"
+	fi
+}
+
+link_path() {
+	local link="$1" source="$2" name="$3"
+	case "$(path_state "$link" "$source")" in
+	occupied)
+		echo "$link exists and is not a symlink; move it away first" >&2
+		exit 1
+		;;
+	other-link)
+		echo "$link points to $(readlink "$link"); replacing"
+		rm "$link"
+		ln -s "$source" "$link"
+		;;
+	missing)
+		mkdir -p "$(dirname "$link")"
+		ln -s "$source" "$link"
+		echo "linked $name: $link -> $source"
+		;;
+	linked)
+		echo "$name already linked"
+		;;
+	esac
+}
+
+unlink_path() {
+	local link="$1" source="$2" name="$3"
+	if [ "$(path_state "$link" "$source")" = "linked" ]; then
+		rm "$link"
+		echo "removed $name link $link"
+	fi
+}
+
 status() {
+	echo "command: $(path_state "$bin_link" "$bin_src") ($bin_link)"
+	echo "skill:  $(path_state "$skill_link" "$skill_src") ($skill_link)"
 	echo "repo:   $repo"
 	echo "config: $config_dir"
 	echo "link:   $(link_state)"
@@ -110,6 +169,8 @@ install() {
 		echo "already linked"
 		;;
 	esac
+	link_path "$bin_link" "$bin_src" "inbox-ask"
+	link_path "$skill_link" "$skill_src" "inbox-questions skill"
 	touch "$init"
 	if has_block; then
 		echo "init.lua already loads the inbox"
@@ -139,6 +200,8 @@ uninstall() {
 		rm "$link"
 		echo "removed $link"
 	fi
+	unlink_path "$bin_link" "$bin_src" "inbox-ask"
+	unlink_path "$skill_link" "$skill_src" "inbox-questions skill"
 	stop_watcher
 	reload_rex
 }

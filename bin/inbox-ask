@@ -2,7 +2,11 @@
 file="$1"
 title="${2:-Question}"
 [ -f "$file" ] || { echo "usage: inbox-ask <question.md> [title]" >&2; exit 2; }
-here="$(cd "$(dirname "$0")" && pwd)"
+self="$0"
+if resolved="$(readlink -f "$0" 2>/dev/null)" && [ -n "$resolved" ]; then
+	self="$resolved"
+fi
+here="$(cd "$(dirname "$self")" && pwd)"
 REX="${REX_BIN:-$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex}"
 export INBOX_ASK_TITLE="$title"
 export INBOX_ASK_RECORD="${TMPDIR:-/tmp}/inbox-ask-$$.window"

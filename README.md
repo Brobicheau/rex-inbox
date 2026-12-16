@@ -55,6 +55,10 @@ It opens the question in Plannotator inside `terminal-browser`, as its own backg
 
 It runs `plannotator annotate --gate --json` with `PLANNOTATOR_BROWSER` set to `bin/inbox-browser`, a launcher that opens the URL in `terminal-browser` through Rex. Outside Rex it falls back to your normal browser. Plannotator picks its own browser unless that variable is set.
 
+## Telling agents to use it
+
+`skills/inbox-questions/SKILL.md` is an agent skill that tells agents running inside Rex to ask questions with `inbox-ask` instead of the built-in question tool. `mise run install` links it into `~/.agents/skills` and links `bin/inbox-ask` into `~/.local/bin`, so agents can find both. It only applies when `REX_BLOCK` is set and `inbox-ask` exists, and agents fall back to the built-in tool otherwise. A skill is an instruction, so a model can still choose the built-in tool.
+
 ## Configure
 
 ```lua
