@@ -32,6 +32,30 @@ local function inbox_session()
 	return rex_inbox.find_session(INBOX_LABEL)
 end
 
+local refresh_timer
+
+local function refresh_list()
+	local inbox = rex_inbox.ensure_session(INBOX_LABEL)
+	local list = rex_inbox.ensure_list(inbox)
+	local live = rex_inbox.entries(inbox)
+	local rows = model.list_rows(live, rex_inbox.ask_tabs(inbox))
+	local width = rex_inbox.list_size(list.block_id, inbox)
+	rex_inbox.draw_list(inbox, list.block_id, model.format_list(rows, os.time(), width))
+end
+
+local function schedule_refresh(delay)
+	if refresh_timer then
+		refresh_timer:cancel()
+	end
+	refresh_timer = rex.after(delay or 0.4, function()
+		refresh_timer = nil
+		local ok, err = pcall(refresh_list)
+		if not ok then
+			print(os.date("%H:%M:%S") .. " list refresh failed: " .. tostring(err))
+		end
+	end)
+end
+
 local function tabs_for_source(inbox, source_block)
 	local found = {}
 	for _, tab in ipairs(rex_inbox.entry_tabs(inbox)) do
@@ -218,7 +242,8 @@ end
 
 local function catch_up()
 	remember_labels()
-	local inbox = inbox_session()
+	local inbox = rex_inbox.ensure_session(INBOX_LABEL)
+	rex_inbox.ensure_list(inbox)
 	local seen = {}
 	if inbox then
 		local live, stale = rex_inbox.entries(inbox)
@@ -256,6 +281,7 @@ local function catch_up()
 			log("closed orphan float " .. float.key)
 		end
 	end
+	schedule_refresh(0.1)
 end
 
 rex.on("terminal.program_status_changed", guarded("status", on_status))
@@ -275,8 +301,44 @@ rex.on(
 		end
 	end)
 )
-rex.on("block_created", guarded("created", on_block_created))
-rex.on("block_closed", guarded("closed", on_block_closed))
+rex.on(
+	"block_created",
+	guarded("created", function(ctx, ev)
+		on_block_created(ctx, ev)
+		schedule_refresh()
+	end)
+)
+rex.on(
+	"block_closed",
+	guarded("closed", function(ctx, ev)
+		on_block_closed(ctx, ev)
+		schedule_refresh()
+	end)
+)
+rex.on(
+	"window_created",
+	guarded("window", function()
+		schedule_refresh()
+	end)
+)
+rex.on(
+	"window_closed",
+	guarded("window", function()
+		schedule_refresh()
+	end)
+)
+rex.on(
+	"window_label_changed",
+	guarded("window", function()
+		schedule_refresh()
+	end)
+)
+rex.on(
+	"terminal.program_status_changed",
+	guarded("list", function()
+		schedule_refresh(1.2)
+	end)
+)
 
 local guarded_catch_up = guarded("catch-up", catch_up)
 rex.after(0.5, guarded_catch_up)

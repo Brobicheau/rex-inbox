@@ -180,6 +180,56 @@ eq(model.answers_in_source("auth"), true, "auth is answered in the source pane")
 eq(model.answers_in_source("done"), false, "done is reviewed in a float")
 eq(model.answers_in_source("error"), false, "error is reviewed in a float")
 
+eq(model.is_list_label("inbox:list"), true, "list label")
+eq(model.is_list_label("inbox:oc:ses_a@block:1"), false, "entry label is not the list")
+eq(model.decode_label("inbox:list"), nil, "list label is not an entry label")
+eq(model.is_inbox_label("inbox:list"), true, "list label is an inbox label")
+
+eq(model.parse_time("2026-12-16T10:35:31.096268-05:00"), 1797435331, "parse offset time")
+eq(model.parse_time("2026-12-16T15:35:31Z"), 1797435331, "parse UTC time")
+eq(model.parse_time("2026-12-16T15:35:31+00:00"), 1797435331, "parse zero offset")
+eq(model.parse_time("nope"), nil, "parse garbage")
+eq(model.parse_time(nil), nil, "parse nil")
+eq(model.parse_time("2026-12-16T15:35:31"), nil, "parse time without a zone")
+
+eq(model.age(5), "5s", "age seconds")
+eq(model.age(59.9), "59s", "age under a minute")
+eq(model.age(60), "1m", "age minute")
+eq(model.age(3599), "59m", "age under an hour")
+eq(model.age(7200), "2h", "age hours")
+eq(model.age(172800), "2d", "age days")
+eq(model.age(-5), "0s", "negative age clamps")
+eq(model.age(nil), "", "no age")
+
+local rows = model.list_rows({
+	{ key = "a", status = "done", position = 2, title = "Done: finished", repo = "api", since = 1000 },
+	{ key = "b", status = "permission", position = 3, title = "Permission: push", repo = "web", since = 1000 },
+}, {
+	{ window_id = "window:1", title = "Which database?", position = 4 },
+})
+local order = {}
+for _, row in ipairs(rows) do
+	order[#order + 1] = row.key
+end
+eq(order, { "b", "ask:window:1", "a" }, "questions sort with entries by urgency")
+eq(rows[2].repo, "Plannotator", "ask rows name Plannotator")
+
+local lines = model.format_list(rows, 1060, 80)
+eq(lines[1], "Inbox  3 waiting", "list header counts rows")
+eq(lines[2], "", "list header gap")
+eq(lines[3]:sub(1, 2), "! ", "permission marker")
+eq(lines[4]:sub(1, 2), "? ", "question marker")
+eq(lines[5]:sub(1, 2), "+ ", "done marker")
+eq(lines[3]:sub(-2), "1m", "age shown on the right")
+eq(#lines[3], #lines[5], "rows are aligned")
+eq(model.format_list({}, 0, 80), { "Inbox", "", "Nothing needs your attention." }, "empty list")
+local narrow = model.format_list({ { status = "done", title = string.rep("x", 300), repo = "r", since = 0 } }, 10, 60)
+eq(#narrow[3] <= 60 + 4, true, "long title is cut to the width")
+eq(narrow[3]:find("\226\128\166", 1, true) ~= nil, true, "cut title ends with an ellipsis")
+local wide =
+	model.format_list({ { status = "done", title = string.rep("\195\169", 300), repo = "r", since = 0 } }, 10, 60)
+eq(wide[3]:sub(1, 2), "+ ", "multibyte title formats")
+
 local defaults = settings_mod.load()
 eq(defaults.session_label, "inbox", "default session label")
 eq(defaults.key, "alt+i", "default key")

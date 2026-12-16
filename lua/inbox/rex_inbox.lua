@@ -186,6 +186,92 @@ function M.close_block(session_id, block_id)
 	return true
 end
 
+local function list_command()
+	return { "/bin/sh", "-c", "stty -echo -icanon 2>/dev/null; printf '\\033[?25l'; exec cat" }
+end
+
+function M.find_list(inbox_session)
+	local view = M.view(inbox_session)
+	for position, window in ipairs(view and view.windows or {}) do
+		for _, layer in ipairs(window.layers or {}) do
+			for _, block in ipairs(layer.blocks or {}) do
+				if model.is_list_label(block.label) then
+					return { window_id = window.window_id, block_id = block.block_id, position = position }
+				end
+			end
+		end
+	end
+end
+
+function M.ensure_list(inbox_session)
+	local found = M.find_list(inbox_session)
+	if found then
+		return found
+	end
+	local res = must("session.new_window", {
+		session_id = inbox_session,
+		window_label = "Inbox",
+		focus = false,
+		layout = rex.layout.block({
+			flavor = SHELL,
+			label = model.LIST_LABEL,
+			options = { shell = "none", command = list_command() },
+		}),
+	})
+	local window_id = res.window_id
+	local first = must("session.view", { session_id = inbox_session }).windows or {}
+	if first[1] and first[1].window_id ~= window_id then
+		api("session.move_window", {
+			session_id = inbox_session,
+			window_id = window_id,
+			before_window_id = first[1].window_id,
+		})
+	end
+	return { window_id = window_id, block_id = res.block_ids and res.block_ids[1], position = 1 }
+end
+
+function M.list_size(block_id, session_id)
+	local size = api("block.method", { session_id = session_id, block_id = block_id, method = "size" })
+	return size and size.columns or 100
+end
+
+local CLEAR = "\27[H\27[2J\27[3J"
+
+function M.draw_list(inbox_session, block_id, lines)
+	local text = CLEAR .. table.concat(lines, "\n")
+	local _, err = api("block.method", {
+		session_id = inbox_session,
+		block_id = block_id,
+		method = "write",
+		args = { data = text },
+	})
+	if err ~= nil and not M.is_missing(err) then
+		return false, err
+	end
+	return true
+end
+
+function M.ask_tabs(inbox_session)
+	local view = M.view(inbox_session)
+	local asks = {}
+	for position, window in ipairs(view and view.windows or {}) do
+		local labelled = false
+		local running = false
+		for _, layer in ipairs(window.layers or {}) do
+			for _, block in ipairs(layer.blocks or {}) do
+				if model.is_inbox_label(block.label) then
+					labelled = true
+				end
+				running = true
+			end
+		end
+		if running and not labelled then
+			asks[#asks + 1] = { window_id = window.window_id, title = window.label, position = position }
+		end
+	end
+	return asks
+end
+
 function M.entry_tabs(inbox_session)
 	local view = M.view(inbox_session)
 	local tabs = {}
@@ -195,7 +281,7 @@ function M.entry_tabs(inbox_session)
 	for position, window in ipairs(view.windows or {}) do
 		for _, layer in ipairs(window.layers or {}) do
 			for _, block in ipairs(layer.blocks or {}) do
-				if model.is_inbox_label(block.label) then
+				if model.is_inbox_label(block.label) and not model.is_list_label(block.label) then
 					local decoded = model.decode_label(block.label)
 					tabs[#tabs + 1] = {
 						window_id = window.window_id,
@@ -220,12 +306,14 @@ function M.entries(inbox_session)
 			stale[#stale + 1] = tab
 		else
 			local source_session = M.owner_session(tab.source_block)
-			local status
+			local status, record
 			if source_session then
-				status = M.status(source_session, tab.source_block)
+				status, record = M.status(source_session, tab.source_block)
 			end
 			if status then
 				live[#live + 1] = {
+					repo = (M.block_cwd(source_session, tab.source_block) or ""):match("([^/]+)/*$"),
+					since = record and model.parse_time(record.updated_at),
 					key = tab.key,
 					title = tab.title,
 					status = status,

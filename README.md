@@ -30,6 +30,19 @@ An entry exists while its agent is `blocked`, `error`, or `done`, as reported th
 - **Other agents** get an inbox tab that shows their message, and the picker always jumps to their pane.
 - **Ticket numbers** (`ABC-123`) are read from the agent folder's git branch, then from the agent's reported title, and go first in the entry's title.
 
+## The Inbox tab
+
+The `inbox` session always has a view-only tab named **Inbox** as its first tab. It lists everything waiting on you, most urgent first, and redraws itself whenever an agent changes state, an entry appears or goes, or a question tab opens or closes:
+
+```text
+Inbox  2 waiting
+
+! DEMO-42 Permission: Run git push?                         inbox-demo       47s
+? DEMO-42 Which database?                                   Plannotator
+```
+
+`!` is a permission or auth prompt, `?` a question, `x` an error and `+` a finished agent. The right column shows how long it has waited. The watcher creates the tab, and recreates it within 30 seconds if you close it or the whole session. It is read-only: it is a `cat` process the watcher writes to.
+
 ## Asking questions
 
 Opencode's built-in question dialog only works in the pane where the agent runs. `bin/inbox-ask` is a standalone alternative that uses `plannotator annotate`, with no Plannotator Inbox involved:
